@@ -1,3 +1,4 @@
+import { inputSubmission } from "../../request-access.js";
 import { operationComplete } from "../../services/lib/operation-response.js";
 import { countUnarchivedThreadDescendants } from "../../services/threads/thread-archive.js";
 import { listThreadCascades } from "../../services/threads/thread-cascade.js";
@@ -408,15 +409,23 @@ export function registerThreadBaseRoutes(app: Hono, deps: AppDeps): void {
     if (payload.sectionId) {
       requireThreadSection(deps, payload.sectionId);
     }
-    const thread = await createThreadFromRequest(deps, {
-      ...payload,
-      origin: payload.origin,
-    });
+    const thread = await createThreadFromRequest(
+      deps,
+      {
+        ...payload,
+        origin: payload.origin,
+      },
+      { inputSubmission: inputSubmission(context, payload.input) },
+    );
     return context.json(toThreadResponseFromThread(deps, { thread }), 201);
   });
 
   post(routes.fork, async (context, payload) => {
-    const thread = await createThreadForkFromRequest(deps, payload);
+    const thread = await createThreadForkFromRequest(
+      deps,
+      payload,
+      payload.input ? inputSubmission(context, payload.input) : undefined,
+    );
     return context.json(toThreadResponseFromThread(deps, { thread }), 201);
   });
 

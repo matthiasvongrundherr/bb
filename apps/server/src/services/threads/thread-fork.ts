@@ -1,3 +1,4 @@
+import type { InputSubmission } from "@bb/domain";
 import { getEnvironment, getThread } from "@bb/db";
 import type { EnvironmentRow } from "@bb/db";
 import type { PromptInput, Thread } from "@bb/domain";
@@ -64,6 +65,7 @@ function requireSourceEnvironment(
 export async function createThreadForkFromRequest(
   deps: ThreadForkDeps,
   request: ForkThreadRequest,
+  inputSubmission?: InputSubmission,
 ) {
   const sourceThread = requireForkSourceThread(deps, request.sourceThreadId);
   requireForkCapableProvider(deps, sourceThread);
@@ -130,6 +132,8 @@ export async function createThreadForkFromRequest(
     },
     {
       forkSourceEnvironmentId: sourceEnvironment.id,
+      inputSubmission:
+        agentContextSeed.length === 0 ? inputSubmission : undefined,
       ...(isSeedOnlyIdleFork ? { providerInput: [] } : {}),
     },
   );

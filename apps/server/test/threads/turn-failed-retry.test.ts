@@ -136,6 +136,7 @@ interface StoredTurnRequest {
   execution: { model: string };
   initiator: string;
   input: { text: string; visibility?: string }[];
+  inputSources?: { queuedMessageId: string | null; submission: unknown }[];
   requestId: string;
   retryAttempt?: number;
   retryOfRequestId?: string;
@@ -539,6 +540,9 @@ describe("retrying a failed turn", () => {
       expect(data.retryOfRequestId).toBe(requestId);
       expect(data.retryAttempt).toBe(2);
       expect(data.input[0]?.text).toBe("Do the thing");
+      expect(data.inputSources).toMatchObject([
+        { queuedMessageId: null, submission: null },
+      ]);
       expect(data.execution.model).toBe("gpt-5");
       expect(data.initiator).toBe("system");
       expect(data.input[0]?.visibility).toBe("agent-only");
@@ -624,6 +628,9 @@ describe("retrying a failed turn", () => {
       expect(data.retryAttempt).toBe(2);
       expect(data.input).toHaveLength(1);
       expect(data.input[0]?.text).toBe("Please continue.");
+      expect(data.inputSources).toMatchObject([
+        { queuedMessageId: null, submission: null },
+      ]);
       expect(data.input[0]?.visibility).toBe("agent-only");
     });
   });

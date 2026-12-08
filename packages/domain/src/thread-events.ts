@@ -1,3 +1,4 @@
+import { messageInputSourceSchema } from "./access.js";
 import { z } from "zod";
 import {
   approvalPendingInteractionResolutionSchema,
@@ -61,6 +62,7 @@ export type ClientTurnLifecycleEventData = z.infer<
 >;
 
 export const turnRequestEventDataSchema = z.object({
+  inputSources: z.array(messageInputSourceSchema).min(1).optional(),
   direction: z.literal("outbound"),
   requestId: clientTurnRequestIdSchema,
   // Retry provenance, written only when a `turn.failed` gate's retry row

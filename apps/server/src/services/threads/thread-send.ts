@@ -1,3 +1,4 @@
+import type { MessageInputSource } from "@bb/domain";
 import { getEnvironment, getThread } from "@bb/db";
 import type { DbConnection, DbTransaction, EnvironmentRow } from "@bb/db";
 import type {
@@ -96,6 +97,7 @@ type SendThreadMessagePayload = SendMessageRequest & {
 };
 
 interface SendThreadMessageArgs {
+  inputSources?: MessageInputSource[] | undefined;
   beforeAppendInTransaction?: SendThreadMessageTransactionPreflight;
   /**
    * Present only when this send re-submits a failed turn. Marks the turn event
@@ -154,6 +156,7 @@ interface SendThreadMessageQueueRequest {
 }
 
 interface AppendAndQueueSendThreadMessageArgs {
+  inputSources?: MessageInputSource[] | undefined;
   /** Retry provenance; absent for an original dispatch. */
   retryOf?: TurnRequestRetryMarker;
   beforeAppendInTransaction?: SendThreadMessageTransactionPreflight;
@@ -415,6 +418,7 @@ export function countMessageSent(
 export function appendAndQueueSendThreadMessageInTransaction({
   retryOf,
   beforeAppendInTransaction,
+  inputSources,
   db,
   environmentId,
   execution,
@@ -443,6 +447,7 @@ export function appendAndQueueSendThreadMessageInTransaction({
             type: "client/turn/requested",
             ...(retryOf !== undefined ? { retryOf } : {}),
             input,
+            inputSources,
             ...(inputGroups !== undefined ? { inputGroups } : {}),
             execution,
             initiator,
@@ -668,6 +673,7 @@ async function sendThreadMessageWithoutContextClear(
     input,
     inputGroups,
     originPluginId: args.originPluginId,
+    inputSources: args.inputSources,
     ...(args.retryOf !== undefined ? { retryOf: args.retryOf } : {}),
     senderThreadId,
     ...(args.systemNotice !== undefined
@@ -762,6 +768,7 @@ async function sendThreadMessageWithoutContextClear(
       input,
       inputGroups,
       originPluginId: args.originPluginId,
+      inputSources: args.inputSources,
       queueInTransaction: ({ tx }) => ({
         lifecycle: recordSentTurnRequestInTransaction(
           { db: tx, hub: deps.hub, logger: deps.logger },
@@ -846,6 +853,7 @@ async function sendThreadMessageWithoutContextClear(
     input,
     inputGroups,
     originPluginId: args.originPluginId,
+    inputSources: args.inputSources,
     queueInTransaction: ({ tx }) => ({
       lifecycle: recordSentTurnRequestInTransaction(
         { db: tx, hub: deps.hub, logger: deps.logger },

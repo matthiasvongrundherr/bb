@@ -1,3 +1,4 @@
+import { inputSubmissionSchema } from "./access.js";
 import { z } from "zod";
 import { threadCreateOriginSchema } from "./thread-create-origin.js";
 import {
@@ -61,6 +62,7 @@ export type ThreadRuntimeState = z.infer<typeof threadRuntimeStateSchema>;
 export type ThreadActivityState = z.infer<typeof threadActivityStateSchema>;
 
 export const threadQueuedMessageSchema = z.object({
+  inputSubmission: inputSubmissionSchema.nullish(),
   id: z.string(),
   origin: threadCreateOriginSchema.nullable(),
   originPluginId: z.string().nullable(),

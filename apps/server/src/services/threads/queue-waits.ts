@@ -66,6 +66,7 @@ export interface SettleQueueRowArgs {
 
 /** The message a queued row will carry, as the queueing site supplies it. */
 export interface QueuedDispatchMessage {
+  inputSubmission?: QueuedThreadMessageRow["inputSubmission"];
   input: PromptInput[];
   execution: ResolvedThreadExecutionOptions;
   senderThreadId: string | null;
@@ -138,6 +139,7 @@ export function recordQueuedMessageWait(
         const created = createQueuedThreadMessageInTransaction(tx, {
           threadId: args.thread.id,
           content: args.message.input,
+          inputSubmission: args.message.inputSubmission ?? null,
           senderThreadId: args.message.senderThreadId,
           origin: args.message.origin,
           originPluginId: args.message.originPluginId,

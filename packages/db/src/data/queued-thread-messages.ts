@@ -70,6 +70,7 @@ import { queryInSqliteVariableBatches } from "./sqlite-variable-batches.js";
 import { liveThread } from "./threads.js";
 
 export interface CreateQueuedThreadMessageInput {
+  inputSubmission?: QueuedThreadMessageRow["inputSubmission"];
   threadId: string;
   content: PromptInput[];
   senderThreadId?: string | null;
@@ -109,6 +110,7 @@ export interface CreateQueuedThreadMessageInput {
 }
 
 export interface UpdateCoalescedQueuedThreadMessageInput {
+  inputSubmission?: QueuedThreadMessageRow["inputSubmission"];
   coalesceState: string;
   content: PromptInput[];
   id: string;
@@ -125,6 +127,7 @@ export interface QueuedThreadMessageExecution {
 }
 
 export interface UpdateQueuedThreadMessageInput {
+  inputSubmission?: QueuedThreadMessageRow["inputSubmission"];
   content: PromptInput[] | null;
   execution: QueuedThreadMessageExecution | null;
   reschedule: { sendAt: number | null } | null;
@@ -899,6 +902,7 @@ export function createQueuedThreadMessageInTransaction(
       id,
       threadId: input.threadId,
       content: JSON.stringify(input.content),
+      inputSubmission: input.inputSubmission ?? null,
       senderThreadId: input.senderThreadId ?? null,
       origin: input.origin ?? null,
       originPluginId: input.originPluginId ?? null,
@@ -977,6 +981,7 @@ export function updateCoalescedQueuedThreadMessageInTransaction(
       .update(queuedThreadMessages)
       .set({
         content: JSON.stringify(input.content),
+        inputSubmission: input.inputSubmission ?? null,
         systemNotice: JSON.stringify(input.systemNotice),
         coalesceState: input.coalesceState,
         sendAt: sql`CASE WHEN ${queuedThreadMessages.state} = 'scheduled' AND ${queuedThreadMessages.sendAt} > ${now} AND json_extract(${queuedThreadMessages.waitingOn}, '$.kind') = 'time' THEN ${input.windowEndsAt} ELSE ${queuedThreadMessages.sendAt} END`,
@@ -1116,7 +1121,7 @@ export function updateQueuedThreadMessage(
       const contentPatch =
         input.content === null
           ? {}
-          : { content: JSON.stringify(input.content), editHeldUntil: null };
+          : { content: JSON.stringify(input.content), inputSubmission: input.inputSubmission ?? null, editHeldUntil: null };
       if (input.content !== null) {
         acquireProjectAttachmentOwnership(
           tx,

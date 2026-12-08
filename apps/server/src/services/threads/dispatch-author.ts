@@ -1,3 +1,4 @@
+import type { MessageInputSource } from "@bb/domain";
 import type { StartedOnBehalfOf, ThreadTurnInitiator } from "@bb/domain";
 
 interface ResolveDispatchAuthorArgs {
@@ -8,6 +9,7 @@ interface ResolveDispatchAuthorArgs {
 }
 
 export interface DispatchAuthor {
+  inputSources?: MessageInputSource[];
   initiator: ThreadTurnInitiator;
   senderThreadId: string | null;
 }

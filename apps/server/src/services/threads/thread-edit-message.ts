@@ -1,3 +1,4 @@
+import type { InputSubmission } from "@bb/domain";
 import { createHash, randomUUID } from "node:crypto";
 import {
   deleteThreadEventSuffixInTransaction,
@@ -419,6 +420,7 @@ function rewindPrepareCommandFromStart(
 export async function editThreadMessage(
   deps: LoggedPendingInteractionWorkSessionDeps,
   args: {
+    inputSubmission?: InputSubmission;
     environment: Parameters<typeof requireReadyThreadEnvironment>[0];
     payload: EditMessageRequest;
     thread: Thread;
@@ -566,6 +568,10 @@ export async function editThreadMessage(
   let cancelledRetries: QueuedThreadMessageRow[] = [];
   try {
     await attemptDispatch(deps, {
+      inputSubmission:
+        target.leadingAgentOnlyInput.length === 0
+          ? args.inputSubmission
+          : undefined,
       thread: editableThread,
       payload: {
         ...sendPayload,

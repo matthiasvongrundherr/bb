@@ -1,4 +1,9 @@
-import { listQueuedThreadMessages } from "@bb/db";
+import { createHash } from "node:crypto";
+import {
+  getLastStoredTurnRequestEvent,
+  listQueuedThreadMessages,
+} from "@bb/db";
+import { parseStoredTurnRequestEvent } from "../../src/services/threads/thread-events.js";
 import {
   IDEMPOTENCY_KEY_HEADER,
   sendMessageResponseSchema,
@@ -85,10 +90,35 @@ describe("send idempotency", () => {
 
       expect(first).toMatchObject({ delivery: "sent" });
       expect(resent).toEqual(first);
+      const stored = getLastStoredTurnRequestEvent(harness.db, thread.id);
+      if (!stored) throw new Error("Expected the dispatched request");
+      const received = parseStoredTurnRequestEvent(stored);
+      expect(received.inputSources).toEqual([
+        {
+          queuedMessageId: null,
+          inputSha256: createHash("sha256")
+            .update(JSON.stringify(received.input))
+            .digest("hex"),
+          submission: {
+            id: expect.any(String),
+            receivedAt: expect.any(Number),
+            submittedInputSha256: createHash("sha256")
+              .update(JSON.stringify(textInput("Run the tests")))
+              .digest("hex"),
+            authentication: { kind: "in-process" },
+          },
+        },
+      ]);
       expect(
         listQueuedThreadCommands(harness, "turn.submit", thread.id),
       ).toHaveLength(1);
       expect(listQueuedThreadMessages(harness.db, thread.id)).toEqual([]);
+
+      expect(
+        parseStoredTurnRequestEvent(
+          getLastStoredTurnRequestEvent(harness.db, thread.id)!,
+        ).inputSources,
+      ).toEqual(received.inputSources);
 
       // A new tap carries a new key and still queues behind the running turn.
       const nextTap = await readSendResponse(
@@ -97,7 +127,12 @@ describe("send idempotency", () => {
         }),
       );
       expect(nextTap).toMatchObject({ delivery: "queued" });
-      expect(listQueuedThreadMessages(harness.db, thread.id)).toHaveLength(1);
+      expect(listQueuedThreadMessages(harness.db, thread.id)).toMatchObject([
+        { inputSubmission: { authentication: { kind: "in-process" } } },
+      ]);
+      expect(
+        listQueuedThreadMessages(harness.db, thread.id)[0]?.inputSubmission?.id,
+      ).not.toBe(received.inputSources?.[0]?.submission?.id);
     });
   });
 

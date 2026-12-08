@@ -1,3 +1,9 @@
+import { createHash, randomUUID } from "node:crypto";
+import type {
+  InputAuthentication,
+  InputSubmission,
+  PromptInput,
+} from "@bb/domain";
 import { readPrimaryHostIdFromDataDir } from "./services/hosts/primary-host.js";
 import { hostIdForConnectMachine, type DbConnection } from "@bb/db";
 import type { ExperimentalPluginHttpCaller } from "@get-bb/plugin-sdk";
@@ -314,6 +320,35 @@ export function getRequestAccess(context: RequestAccessReader): RequestAccess {
     throw new Error("request access was read before it was resolved");
   }
   return access;
+}
+
+export function inputAuthentication(
+  context: RequestAccessReader,
+): InputAuthentication {
+  const access = getRequestAccess(context);
+  if (access.kind !== "owner") return { kind: access.kind };
+  if (access.via === "credential") {
+    return {
+      kind: "credential",
+      credentialId: access.credential.id,
+      credentialKind: access.credential.kind,
+    };
+  }
+  return { kind: access.via === "connect" ? "connect-session" : access.via };
+}
+
+export function inputSubmission(
+  context: RequestAccessReader,
+  input: PromptInput[],
+): InputSubmission {
+  return {
+    id: randomUUID(),
+    receivedAt: Date.now(),
+    submittedInputSha256: createHash("sha256")
+      .update(JSON.stringify(input))
+      .digest("hex"),
+    authentication: inputAuthentication(context),
+  };
 }
 
 export function requestCaller(

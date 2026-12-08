@@ -7,6 +7,7 @@ import {
   getQueuedThreadMessage,
   getThread,
   listQueuedThreadMessages,
+  listStoredTaskTurnRequestEvents,
   markThreadDeleted,
   setAppSettings,
   setQueuedThreadMessageFailureReason,
@@ -32,6 +33,7 @@ import { createDeferredPromise } from "@bb/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TelemetryService } from "../../src/services/system/telemetry.js";
 import * as queuedDispatch from "../../src/services/threads/queued-message-dispatch.js";
+import { inputSubmission } from "../../src/request-access.js";
 import * as threadEvents from "../../src/services/threads/thread-events.js";
 import * as threadCommands from "../../src/services/threads/thread-commands.js";
 import { runQueuedMessageDispatch } from "../../src/services/threads/queued-message-dispatch.js";
@@ -907,6 +909,12 @@ describe("startup queue waits", () => {
 
       await expect(
         acceptThreadSendRequest(harness.deps, {
+          inputSubmission: inputSubmission(
+            {
+              get: () => ({ kind: "owner", via: "local" }),
+            },
+            input,
+          ),
           payload: {
             input,
             mode: "steer",
@@ -923,6 +931,12 @@ describe("startup queue waits", () => {
       });
       await expect(
         acceptThreadSendRequest(harness.deps, {
+          inputSubmission: inputSubmission(
+            {
+              get: () => ({ kind: "owner", via: "plugin" }),
+            },
+            secondInput,
+          ),
           payload: {
             input: secondInput,
             mode: "auto",
@@ -1009,6 +1023,26 @@ describe("startup queue waits", () => {
           input: secondInput,
           target: { mode: "auto", expectedTurnId: "turn-ready" },
         }),
+      ]);
+      const dispatched = listStoredTaskTurnRequestEvents(harness.db, {
+        threadId: thread.id,
+        limit: 2,
+        order: "newest",
+      }).map(threadEvents.parseStoredTurnRequestEvent);
+      expect(dispatched.map((event) => event.inputSources)).toMatchObject([
+        [
+          {
+            queuedMessageId: queued[2]!.id,
+            submission: { authentication: { kind: "plugin" } },
+          },
+        ],
+        [
+          { queuedMessageId: pluginHeld.id, submission: null },
+          {
+            queuedMessageId: queued[1]!.id,
+            submission: { authentication: { kind: "local" } },
+          },
+        ],
       ]);
       expect(
         listQueuedThreadMessages(harness.db, thread.id).map((row) => row.id),

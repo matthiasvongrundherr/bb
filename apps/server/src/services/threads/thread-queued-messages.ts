@@ -1,3 +1,4 @@
+import type { InputSubmission } from "@bb/domain";
 import {
   promptInputSchema,
   queuedMessageSystemNoticeSchema,
@@ -22,6 +23,7 @@ import { ApiError } from "../../errors.js";
 import { resolveDispatchAuthor } from "./dispatch-author.js";
 
 interface StoredQueuedThreadMessageRow {
+  inputSubmission?: InputSubmission | null;
   origin: ThreadCreateOrigin | null;
   originPluginId: string | null;
   content: string;
@@ -191,6 +193,7 @@ export function toThreadQueuedMessage(
   });
   return threadQueuedMessageSchema.parse({
     id: row.id,
+    inputSubmission: row.inputSubmission,
     origin: row.origin,
     originPluginId: row.originPluginId,
     initiator: author.initiator,

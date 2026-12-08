@@ -44,6 +44,7 @@ import type {
   ReasoningLevel,
   ServerRouteKind,
   AccessCredentialKind,
+  InputSubmission,
   ServiceTier,
   SystemThreadInterruptedReason,
   TerminalSessionCloseReason,
@@ -1228,6 +1229,9 @@ export const queuedThreadMessages = sqliteTable(
     senderThreadId: text("sender_thread_id"),
     origin: text("origin", { enum: threadCreateOriginValues }),
     originPluginId: text("origin_plugin_id"),
+    inputSubmission: text("input_submission", {
+      mode: "json",
+    }).$type<InputSubmission>(),
     requestedByInitiator: text("requested_by_initiator", {
       enum: startedOnBehalfOfInitiatorValues,
     }),

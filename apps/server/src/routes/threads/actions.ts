@@ -1,3 +1,4 @@
+import { inputSubmission } from "../../request-access.js";
 import {
   operationComplete,
   operationInProgress,
@@ -242,13 +243,21 @@ export function registerThreadActionRoutes(
     const key = context.req.header(IDEMPOTENCY_KEY_HEADER);
     if (key === undefined) {
       return context.json(
-        await acceptThreadSendRequest(deps, { payload, thread }),
+        await acceptThreadSendRequest(deps, {
+          payload,
+          thread,
+          inputSubmission: inputSubmission(context, payload.input),
+        }),
       );
     }
     const id = `${thread.id} ${key}`;
     let result = keyedSends.get(id);
     if (result === undefined) {
-      result = acceptThreadSendRequest(deps, { payload, thread });
+      result = acceptThreadSendRequest(deps, {
+        payload,
+        thread,
+        inputSubmission: inputSubmission(context, payload.input),
+      });
       keyedSends.set(id, result);
       result.then(
         () => {
@@ -269,6 +278,7 @@ export function registerThreadActionRoutes(
       thread,
     });
     const result = await editThreadMessage(deps, {
+      inputSubmission: inputSubmission(context, payload.input),
       environment,
       payload,
       thread,
@@ -286,6 +296,7 @@ export function registerThreadActionRoutes(
   post(routes.createQueuedMessage, async (context, payload) => {
     const thread = requirePublicThread(deps.db, context.req.param("id"));
     const queuedMessage = await createQueuedMessageForThread(deps, {
+      inputSubmission: inputSubmission(context, payload.input),
       payload,
       thread,
     });
@@ -368,6 +379,7 @@ export function registerThreadActionRoutes(
         "bb system notices cannot be edited",
       );
     }
+    const submission = payload.input && inputSubmission(context, payload.input);
     const content =
       payload.input === undefined
         ? null
@@ -385,6 +397,7 @@ export function registerThreadActionRoutes(
       thread,
     });
     const result = updateQueuedThreadMessage(deps.db, deps.hub, {
+      inputSubmission: submission ?? null,
       content,
       execution,
       reschedule:

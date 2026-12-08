@@ -1,3 +1,5 @@
+import type { InputSubmission } from "@bb/domain";
+import { messageInputSources } from "./message-input-sources.js";
 import {
   requestQueuedMachineReadiness,
   requestQueuedMessageDispatch,
@@ -260,6 +262,7 @@ export type DispatchAttemptSource =
     };
 
 export interface DispatchAttemptArgs {
+  inputSubmission?: InputSubmission | undefined;
   thread: Thread;
   payload: SendMessageRequest & { inputGroups?: PromptInput[][] };
   source: DispatchAttemptSource;
@@ -349,6 +352,11 @@ async function runOperationDispatch(
 ): Promise<DispatchAttemptOutcome> {
   const messageSequence = await sendThreadMessage(deps, {
     environment: source.environment,
+    inputSources: messageInputSources(
+      args.payload.input,
+      args.inputSubmission ?? null,
+      null,
+    ),
     originPluginId: args.originPluginId,
     payload: args.payload,
     thread: args.thread,
@@ -462,6 +470,14 @@ async function runDispatchAttempt(
     startedOnBehalfOf: args.startedOnBehalfOf,
   });
   const claimed = args.source.kind === "drain" ? args.source.claimed : null;
+  author.inputSources =
+    args.retryOf !== undefined || systemNotice !== null
+      ? messageInputSources(payload.input, null, null)
+      : messageInputSources(
+          payload.input,
+          args.inputSubmission ?? null,
+          claimed,
+        );
   const sendNow = args.source.kind === "drain" && args.source.sendNow;
   const respectManualStopPause =
     args.source.kind === "drain" && args.source.respectManualStopPause;
@@ -483,6 +499,7 @@ async function runDispatchAttempt(
     execution,
   );
   const queuedMessage: QueuedDispatchMessage = {
+    inputSubmission: args.inputSubmission ?? null,
     input: payload.input,
     execution,
     senderThreadId,
@@ -866,6 +883,7 @@ async function runDispatchAttempt(
       environment,
       originPluginId: args.originPluginId,
       payload: resolvedPayload,
+      inputSources: author.inputSources,
       thread,
       trigger: args.trigger,
       ...(systemNotice !== null ? { systemNotice } : {}),

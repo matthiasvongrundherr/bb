@@ -1,3 +1,4 @@
+import type { MessageInputSource } from "@bb/domain";
 import {
   getLatestThreadSequence,
   getNonDestroyedHostByLaunchKey,
@@ -78,6 +79,7 @@ interface RequestThreadProvisionArgs {
 }
 
 interface RequestThreadTargetReprovisionArgs {
+  inputSources?: MessageInputSource[] | undefined;
   beforeRequestAppendInTransaction?: (args: { tx: DbTransaction }) => void;
   environment: EnvironmentRow;
   execution: ResolvedThreadExecutionOptions;
@@ -315,6 +317,7 @@ export function requestThreadProvision(
       type: "client/turn/requested",
       ...(args.retryOf !== undefined ? { retryOf: args.retryOf } : {}),
       input: args.input,
+      inputSources: args.author.inputSources,
       execution: args.execution,
       initiator,
       originPluginId: args.originPluginId,
@@ -461,6 +464,7 @@ function appendReprovisionTurnRequest(
             type: "client/turn/requested",
             ...(args.retryOf !== undefined ? { retryOf: args.retryOf } : {}),
             input: args.input,
+            inputSources: args.inputSources,
             ...(args.inputGroups !== undefined
               ? { inputGroups: args.inputGroups }
               : {}),

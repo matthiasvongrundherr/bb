@@ -262,6 +262,7 @@ export function sendServerPlacedThreadMessage(
     initiator: args.author.initiator,
     input: args.input,
     inputGroups: args.inputGroups,
+    inputSources: args.author.inputSources,
     originPluginId: args.originPluginId,
     queueInTransaction: ({ tx }) => {
       const lifecycleDeps = { db: tx, hub: deps.hub, logger: deps.logger };

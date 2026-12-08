@@ -1,3 +1,4 @@
+import type { MessageInputSource } from "@bb/domain";
 import type {
   PromptInput,
   ResolvedThreadExecutionOptions,
@@ -27,6 +28,7 @@ export interface ReadyThreadEnvironment extends EnvironmentRow {
 }
 
 interface DispatchTurnDuringReprovisionArgs {
+  inputSources?: MessageInputSource[] | undefined;
   beforeRequestAppendInTransaction?: (args: { tx: DbTransaction }) => void;
   deps: LoggedPendingInteractionWorkSessionDeps;
   environment: EnvironmentRow;
@@ -90,6 +92,7 @@ export async function dispatchTurnDuringReprovision(
       input: args.input,
       inputGroups: args.inputGroups,
       originPluginId: args.originPluginId,
+      inputSources: args.inputSources,
       ...(args.retryOf !== undefined ? { retryOf: args.retryOf } : {}),
       senderThreadId: args.senderThreadId,
       systemMessageKind: args.systemMessageKind,

@@ -1,3 +1,4 @@
+import type { InputSubmission } from "@bb/domain";
 import {
   isStandaloneBuiltinClearCommand,
   isStandaloneBuiltinCompactCommand,
@@ -16,6 +17,7 @@ import { runWithTurnTrace } from "../system/turn-trace.js";
 import { assertProviderAcceptsPromptActions } from "../providers/provider-plan-command.js";
 
 interface AcceptThreadSendRequestArgs {
+  inputSubmission?: InputSubmission;
   payload: SendMessageRequest;
   thread: Thread;
 }
@@ -37,6 +39,7 @@ export async function acceptThreadSendRequest(
     });
     const outcome = await attemptDispatch(deps, {
       thread: args.thread,
+      inputSubmission: args.inputSubmission,
       payload: request,
       source: { kind: "operation", environment },
       queuePayload: { kind: "inline" },
@@ -77,6 +80,7 @@ export async function acceptThreadSendRequest(
     () =>
       attemptDispatch(deps, {
         thread: args.thread,
+        inputSubmission: args.inputSubmission,
         payload,
         source: { kind: "inline" },
         queuePayload: { kind: "inline" },

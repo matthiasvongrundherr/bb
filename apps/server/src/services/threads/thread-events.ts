@@ -1,3 +1,4 @@
+import type { MessageInputSource } from "@bb/domain";
 import {
   appendStoredThreadEventsInTransaction,
   createEventId,
@@ -76,6 +77,7 @@ export interface TurnRequestRetryMarker {
 }
 
 interface ClientTurnRequestedEventArgs {
+  inputSources?: MessageInputSource[] | undefined;
   /**
    * Set only when a `turn.failed` retry row is dispatching, marking this turn
    * as attempt N of an earlier request rather than something the user just
@@ -211,6 +213,9 @@ function buildClientTurnRequestedEventData(
         }
       : {}),
     senderThreadId: args.senderThreadId,
+    ...(args.inputSources !== undefined
+      ? { inputSources: args.inputSources }
+      : {}),
     ...(args.originPluginId !== null
       ? { originPluginId: args.originPluginId }
       : {}),

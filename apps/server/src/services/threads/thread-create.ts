@@ -1,3 +1,4 @@
+import type { InputSubmission } from "@bb/domain";
 import { requestThreadStorageDeletion } from "./thread-lifecycle.js";
 import { seedThreadSessionOptionSelections } from "./thread-session-options.js";
 import {
@@ -90,6 +91,7 @@ import {
 type ThreadCreateDeps = LoggedPendingInteractionWorkSessionDeps;
 
 interface CreateProvisioningThreadArgs {
+  inputSubmission?: InputSubmission | undefined;
   environmentId: string | null;
   defaultModel: string | null;
   fork: ThreadForkPoint | null;
@@ -459,6 +461,7 @@ export function discardInterruptedForkHistoryCopies(
 }
 
 interface CreateServerPlacedThreadArgs {
+  inputSubmission?: InputSubmission | undefined;
   defaultModel: string | null;
   hierarchyParentThreadId: string | undefined;
   parentThread: Thread | null;
@@ -552,6 +555,7 @@ async function createServerPlacedThread(
     };
     execution = await buildExecutionOptions(deps, request, executionDefaults);
     await attemptDispatch(deps, {
+      inputSubmission: args.inputSubmission,
       thread,
       payload: {
         input: request.input,
@@ -681,6 +685,7 @@ async function createPendingThreadAndAttemptFirstDispatch(
       executionPlanArgs,
     );
     await attemptDispatch(deps, {
+      inputSubmission: args.inputSubmission,
       thread,
       payload: {
         input: args.request.input,
@@ -758,6 +763,7 @@ export async function createThreadFromRequest(
   options: {
     providerInput?: ThreadCreateServiceRequestInput["input"];
     forkSourceEnvironmentId?: string;
+    inputSubmission?: InputSubmission | undefined;
   } = {},
 ) {
   const project = requirePublicProjectForThreadCreate(
@@ -886,6 +892,7 @@ export async function createThreadFromRequest(
           [])
         : [];
     return createServerPlacedThread(deps, {
+      inputSubmission: options.inputSubmission,
       defaultModel:
         chosenModel ??
         (offered.find((model) => model.isDefault) ?? offered[0])?.model ??
@@ -1043,6 +1050,7 @@ export async function createThreadFromRequest(
   }
 
   const createArgs = {
+    inputSubmission: options.inputSubmission,
     environmentId,
     environmentIntent,
     defaultModel,

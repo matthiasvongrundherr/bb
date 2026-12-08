@@ -1,3 +1,4 @@
+import type { InputSubmission } from "@bb/domain";
 import {
   isAppUpdateSendHoldSet,
   claimNextQueuedThreadMessageGroup,
@@ -158,6 +159,7 @@ export function createAutomaticQueuedMessageGroupEligibility(
 }
 
 export interface CreateQueuedMessageForThreadArgs {
+  inputSubmission?: InputSubmission;
   payload: CreateQueuedMessageRequest;
   thread: Thread;
 }
@@ -219,6 +221,7 @@ export async function createQueuedMessageForThread(
         const queuedMessage = createQueuedThreadMessageInTransaction(tx, {
           threadId: thread.id,
           content: input,
+          inputSubmission: args.inputSubmission ?? null,
           senderThreadId,
           model: execution.model,
           reasoningLevel: execution.reasoningLevel,

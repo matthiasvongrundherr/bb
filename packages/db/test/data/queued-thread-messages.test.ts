@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { threadScope, type PromptInput } from "@bb/domain";
 import { noopNotifier } from "../../src/notifier.js";
@@ -145,6 +146,32 @@ describe("queued thread messages", () => {
     expect(
       listIdleThreadsWithQueuedMessages(db).map((row) => row.threadId),
     ).toContain(thread.id);
+  });
+
+  it("keeps the writer of the content when rescheduled and replaces it on edit", () => {
+    const { db, thread } = setup();
+    const submittedInputSha256 = createHash("sha256").update(JSON.stringify(defaultInput)).digest("hex");
+    const original = { submittedInputSha256, id: "05847fe9-2610-4d0b-a079-c7493718d700", receivedAt: 100, authentication: { kind: "connect-session" } } as const;
+    const replacement = { submittedInputSha256, id: "7b683671-5041-4660-ac99-dbdbd48f9cba", receivedAt: 200, authentication: { kind: "plugin" } } as const;
+    const row = createQueuedThreadMessage(db, noopNotifier, {
+      threadId: thread.id, content: defaultInput, inputSubmission: original,
+      model: "gpt-5", reasoningLevel: "medium", permissionMode: "full", serviceTier: "default",
+      waitingOn: null, sendAt: null, payload: { kind: "inline" }, systemNotice: null,
+    });
+    const update = (content: PromptInput[] | null, expectedUpdatedAt: number) =>
+      updateQueuedThreadMessage(db, noopNotifier, {
+        id: row.id, threadId: thread.id, content, inputSubmission: replacement,
+        execution: null, reschedule: { sendAt: Date.now() + 60000 }, expectedUpdatedAt,
+      });
+    expect(update(null, row.updatedAt).kind).toBe("updated");
+    const saved = getQueuedThreadMessage(db, row.id)!;
+    expect(saved.inputSubmission).toEqual(original);
+    expect(update(altInput, saved.updatedAt - 1).kind).toBe("stale");
+    expect(getQueuedThreadMessage(db, row.id)!.inputSubmission).toEqual(original);
+    expect(update(defaultInput, saved.updatedAt).kind).toBe("updated");
+    expect(getQueuedThreadMessage(db, row.id)).toMatchObject({
+      content: JSON.stringify(defaultInput), inputSubmission: replacement,
+    });
   });
 
   it("updates queued message content without changing its identity or position", () => {
